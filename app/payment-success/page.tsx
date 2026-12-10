@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import PaymentLottie from "../components/payment/PaymentLottie";
 
 function PaymentSuccessContent() {
   const searchParams = useSearchParams();
@@ -73,12 +74,11 @@ function PaymentSuccessContent() {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
-          <Loader2
-            size={35}
-            className="mx-auto animate-spin text-[#7135E8]"
-          />
+          <div className="flex justify-center">
+            <PaymentLottie status="processing" size={180} />
+          </div>
 
-          <p className="mt-3 text-sm text-[#7182A6]">
+          <p className="mt-1 text-sm text-[#7182A6]">
             Verifying your payment...
           </p>
         </div>
@@ -89,11 +89,11 @@ function PaymentSuccessContent() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#FAF9FF] px-4">
       <div className="w-full max-w-md rounded-2xl border border-[#E3DDF3] bg-white p-8 text-center shadow-sm">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50">
-          <CheckCircle size={38} className="text-green-500" />
+        <div className="flex justify-center">
+          <PaymentLottie status="success" size={180} />
         </div>
 
-        <h1 className="mt-5 text-2xl font-bold text-[#32106A]">
+        <h1 className="mt-2 text-2xl font-bold text-[#32106A]">
           Payment Successful
         </h1>
 

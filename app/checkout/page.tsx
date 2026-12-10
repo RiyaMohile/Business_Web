@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { getStoreDetailsWithProducts } from "../services/storeApi";
+import PaymentLottie from "../components/payment/PaymentLottie";
 
 interface CheckoutData {
   cartId?: string | null;
@@ -1007,10 +1008,20 @@ console.log("TOKEN EXISTS:", !!token);
               : "sandbox",
         });
 
-      await cashfree.checkout({
-        paymentSessionId,
-        redirectTarget: "_self",
-      });
+      // On success the browser leaves for Cashfree; a result
+      // with an error means the payment never got going.
+      const result =
+        await cashfree.checkout({
+          paymentSessionId,
+          redirectTarget: "_self",
+        });
+
+      if (result?.error) {
+        throw new Error(
+          result.error.message ||
+            "Payment could not be completed."
+        );
+      }
 
     } catch (error: any) {
       console.error(
@@ -1018,9 +1029,14 @@ console.log("TOKEN EXISTS:", !!token);
         error
       );
 
-      alert(
-        error?.message ||
-          "Unable to start payment."
+      const params = new URLSearchParams({
+        message:
+          error?.message ||
+          "Unable to start payment.",
+      });
+
+      router.push(
+        `/payment-failed?${params.toString()}`
       );
     } finally {
       setPaymentLoading(false);
@@ -1735,6 +1751,29 @@ console.log("TOKEN EXISTS:", !!token);
 
         </div>
       </div>
+
+      {/* PAYMENT OVERLAY: processing */}
+
+      {paymentLoading && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A0B3A]/40 px-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
+            <div className="flex justify-center">
+              <PaymentLottie status="processing" size={180} />
+            </div>
+            <h2 className="mt-2 text-xl font-bold text-[#32106A]">
+              Processing Payment
+            </h2>
+            <p className="mt-2 text-sm text-[#7182A6]">
+              Please don&apos;t close or refresh this page.
+            </p>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

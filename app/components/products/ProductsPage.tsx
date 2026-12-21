@@ -15,6 +15,8 @@ import {
 import Image from "next/image";
 import Navbar from "../Navbar";
 import LocationUnavailable from "./LocationUnavailable";
+import ShopHome, { ShopHomeSkeleton } from "../home/ShopHome";
+import MobileBottomNav from "../home/MobileBottomNav";
 
 export default function ProductsPage() {
     const router = useRouter();
@@ -419,10 +421,10 @@ const handleAddressCreated = async (
 
   if (checkingAuth) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#faf9ff]">
+    <main className="flex min-h-screen items-center justify-center bg-[#F8F3FF]">
       <Loader2
         size={28}
-        className="animate-spin text-[#6D28D9]"
+        className="animate-spin text-[#7E22CE]"
       />
     </main>
   );
@@ -433,27 +435,24 @@ const handleAddressCreated = async (
 
   if (loading && products.length === 0) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#faf9ff]">
-
-        <div className="flex flex-col items-center gap-3">
-
-          <Loader2
-            size={28}
-            className="animate-spin text-[#6D28D9]"
-          />
-
-          <p className="text-sm text-slate-500">
-            Loading products...
-          </p>
-
+      <main className="min-h-screen bg-[#F8F3FF]">
+        <Navbar
+          search={search}
+          onSearchChange={handleSearch}
+          searchLoading={searchLoading}
+          city={userCity}
+          onLocationClick={() => setShowAddressModal(true)}
+        />
+        <div className="mx-auto max-w-6xl px-4 pb-28 pt-[154px]">
+          <ShopHomeSkeleton />
         </div>
-
+        <MobileBottomNav />
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#faf9ff]">
+    <main className="min-h-screen bg-[#F8F3FF]">
 
       <Navbar
   search={search}
@@ -471,7 +470,7 @@ const handleAddressCreated = async (
 
       <div
   className={`
-    pt-[105px] lg:pt-[80px]
+    pt-[134px] lg:pt-[100px]
     ${
       showAddressModal
         ? "pointer-events-none select-none blur-[3px]"
@@ -481,21 +480,7 @@ const handleAddressCreated = async (
 >
         {/* MAIN */}
 
-        <div className="mx-auto max-w-6xl px-4 py-5">
-
-          {/* TITLE */}
-
-          <div className="mt-6">
-
-            <h1 className="text-2xl font-bold text-slate-900">
-              Products
-            </h1>
-
-            <p className="mt-1 text-sm text-slate-500">
-  New arrivals near you
-</p>
-
-          </div>
+        <div className="mx-auto max-w-6xl px-4 pb-28 pt-5">
 
           {/* ERROR */}
 
@@ -510,44 +495,14 @@ const handleAddressCreated = async (
 
 {loading && products.length === 0 ? (
   <div className="mt-10 flex justify-center">
-    <Loader2 className="animate-spin text-[#6D28D9]" size={28} />
+    <Loader2 className="animate-spin text-[#7E22CE]" size={28} />
   </div>
 ) : products.length > 0 ? (
-  <div className="grid grid-cols-2 gap-4">
-    {products.map((product) => (
-      <div
-        key={product._id}
-        onClick={() =>
-          router.push(`/products/details?postId=${product._id}`)
-        }
-        className="cursor-pointer rounded-2xl border border-slate-100 bg-white p-3 shadow-sm transition hover:-translate-y-1"
-      >
-        <div className="aspect-square w-full">
-          {product.media?.[0]?.mediaUrl ? (
-            <img
-              src={product.media[0].mediaUrl}
-              alt={product.topic}
-              className="h-full w-full rounded-xl object-cover"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center rounded-xl bg-slate-50">
-              <span className="text-sm font-medium text-slate-400">
-                No Image
-              </span>
-            </div>
-          )}
-        </div>
-
-        <p className="mt-3 text-sm font-semibold text-slate-900">
-          {product.topic}
-        </p>
-
-        <p className="mt-1 font-bold text-[#6D28D9]">
-          ₹{product.price?.amount}
-        </p>
-      </div>
-    ))}
-  </div>
+  <ShopHome
+    products={products}
+    searching={search.trim().length > 0}
+    onProductClick={(id) => router.push(`/products/details?postId=${id}`)}
+  />
 ) : !serviceAvailable && !search.trim() ? (
   <div className="mt-6">
     <LocationUnavailable
@@ -585,6 +540,8 @@ const handleAddressCreated = async (
       {/* ===================================== */}
       {/* ADDRESS MODAL */}
       {/* ===================================== */}
+
+      <MobileBottomNav />
 
       {showAddressModal && (
         <AddressModal

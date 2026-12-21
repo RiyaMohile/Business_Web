@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Search,
   MapPin,
   Store as StoreIcon,
   Heart,
@@ -14,6 +13,10 @@ import {
   UserRound,
   Phone,
   ShoppingCart,
+  Copy,
+  Check,
+  Package,
+  LayoutGrid,
 } from "lucide-react";
 
 import {
@@ -24,6 +27,11 @@ import {
 import { getStoreDetailsWithProducts, toggleStoreLike, getLikedStores } from "../../services/storeApi";
 import AddressModal from "../address/AddressModal";
 import Navbar from "../Navbar";
+import CategoryIcon from "../home/CategoryIcon";
+import Tilt3D from "../home/Tilt3D";
+import MobileBottomNav from "../home/MobileBottomNav";
+import { Reveal, ShopProductCard, meshBackground } from "../home/ShopHome";
+import type { Product as ApiProduct } from "../../services/productApi";
 
 interface Store {
   storeId: string;
@@ -79,89 +87,50 @@ interface Product {
   updatedAt: string;
 }
 
-function ProductCard({
-  product,
-  onClick,
-  onAddToCart,
-  addingToCart,
-}: {
-  product: Product;
-  onClick: () => void;
-  onAddToCart: (product: Product) => void;
-  addingToCart: boolean;
-}) {
-  const name = product.topic || "Product";
-
-  const image = product.media?.find(
-    (media) => !media.isDeleted
-  )?.mediaUrl;
-
-  const price = product.price?.amount;
-  const isInStock = Number(product.totalStock || 0) > 0;
-
+/** Lavender shopping bag with sparkles, for empty results. */
+function EmptyBagIllustration() {
   return (
-    <div
+    <svg viewBox="0 0 160 120" className="mx-auto h-28 w-36" aria-hidden="true">
+      <defs>
+        <linearGradient id="empty-bag" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#F3E8FF" />
+          <stop offset="1" stopColor="#DDC6FB" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="80" cy="110" rx="38" ry="5" fill="#7E22CE" opacity="0.08" />
+      <path d="M62 44v-8a18 18 0 0136 0v8" stroke="#C4A1F5" strokeWidth="6" fill="none" strokeLinecap="round" />
+      <path d="M46 44h68l8 58a8 8 0 01-8 9H46a8 8 0 01-8-9z" fill="url(#empty-bag)" />
+      <path d="M32 40l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#A855F7" className="animate-pulse" />
+      <path d="M126 22l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#C084FC" className="animate-pulse" />
+      <path d="M134 50l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#D8B4FE" />
+      <circle cx="40" cy="70" r="2" fill="#D8B4FE" />
+    </svg>
+  );
+}
+
+/** Circular action button used in the store header. */
+function StoreAction({
+  label,
+  onClick,
+  disabled,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
       onClick={onClick}
-      className="cursor-pointer overflow-hidden rounded-xl border border-[#E3E7EF] bg-white transition hover:shadow-md"
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/20 active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 sm:h-12 sm:w-12"
     >
-      <div className="flex aspect-square items-center justify-center bg-white p-3">
-        {image ? (
-          <img
-            src={image}
-            alt={name}
-            className="h-full w-full object-contain"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center rounded-lg bg-[#F8F9FC] text-[11px] text-[#8B99B8]">
-            No Image
-          </div>
-        )}
-      </div>
-
-      <div className="px-3 pb-3">
-        <h3 className="line-clamp-2 min-h-[30px] text-[11px] font-semibold leading-tight text-[#172554] sm:text-xs">
-          {name}
-        </h3>
-
-        {/* PRICE + STOCK + ADD TO CART */}
-        <div className="mt-2 flex items-center justify-between gap-1">
-          <div className="min-w-0">
-            {price !== undefined && (
-              <p className="text-[13px] font-bold text-[#172554]">
-                {product.price?.currency === "INR" ? "₹" : ""}
-                {price}
-              </p>
-            )}
-
-            <p
-              className={`mt-0.5 text-[9px] font-medium ${
-                isInStock ? "text-[#16A34A]" : "text-red-500"
-              }`}
-            >
-              {isInStock ? "In Stock" : "Out of Stock"}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            disabled={!isInStock || addingToCart}
-            onClick={(e) => {
-              e.stopPropagation();
-              onAddToCart(product);
-            }}
-            className="flex shrink-0 items-center gap-1 rounded-lg bg-[#6D28D9] px-2 py-2 text-[9px] font-semibold text-white transition hover:bg-[#5B21B6] disabled:cursor-not-allowed disabled:bg-gray-300 sm:px-2.5"
-          >
-            {addingToCart ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <ShoppingCart className="h-3 w-3" />
-            )}
-
-            {addingToCart ? "Adding" : "Add"}
-          </button>
-        </div>
-      </div>
-    </div>
+      {children}
+    </button>
   );
 }
 
@@ -224,6 +193,17 @@ const [addingProductId, setAddingProductId] =
 const [isLiked, setIsLiked] = useState(false);
 const [likeLoading, setLikeLoading] = useState(false);
 const [likeCount, setLikeCount] = useState(0);
+const [idCopied, setIdCopied] = useState(false);
+
+const copyStoreId = async (id: string) => {
+  try {
+    await navigator.clipboard.writeText(id);
+    setIdCopied(true);
+    setTimeout(() => setIdCopied(false), 1800);
+  } catch {
+    // Clipboard blocked: nothing to do.
+  }
+};
 
 const [deliveryError, setDeliveryError] = useState<{
   title: string;
@@ -884,7 +864,7 @@ const handleShareStore = async () => {
 
   if (!storeId) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-[#F8FAFD]">
+      <main className="flex min-h-[100dvh] items-center justify-center bg-[#F8F3FF]">
         <p className="text-sm text-slate-500">
           Store ID is missing.
         </p>
@@ -898,11 +878,11 @@ const handleShareStore = async () => {
 
   if (checkingAuth) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-[#F8FAFD]">
+      <main className="flex min-h-[100dvh] items-center justify-center bg-[#F8F3FF]">
         <div className="flex flex-col items-center gap-3">
           <Loader2
             size={32}
-            className="animate-spin text-[#6D28D9]"
+            className="animate-spin text-[#7E22CE]"
           />
 
           <p className="text-sm text-slate-500">
@@ -920,7 +900,7 @@ const handleShareStore = async () => {
 
   if (showAddressModal && !store) {
     return (
-      <main className="min-h-[100dvh] bg-[#F8FAFD]">
+      <main className="min-h-[100dvh] bg-[#F8F3FF]">
         <AddressModal
           onSuccess={handleAddressCreated}
         />
@@ -934,28 +914,23 @@ const handleShareStore = async () => {
 
   if (loading) {
     return (
-      <main className="min-h-[100dvh] bg-[#F8FAFD]">
-        <div className="mx-auto max-w-[620px] px-3 py-3">
-          <div className="animate-pulse rounded-xl bg-white p-4">
-            <div className="flex gap-4">
-              <div className="h-14 w-14 rounded-full bg-slate-200" />
-
-              <div className="flex-1">
-                <div className="h-5 w-48 rounded bg-slate-200" />
-                <div className="mt-2 h-3 w-32 rounded bg-slate-200" />
-                <div className="mt-2 h-3 w-56 rounded bg-slate-200" />
-              </div>
-            </div>
+      <main className="min-h-[100dvh] bg-[#F8F3FF]">
+        <div className="mx-auto w-full max-w-[1200px] px-4 pb-10 pt-6 sm:px-6">
+          <div className="shop-shimmer h-[300px] rounded-[32px] sm:h-[340px]" />
+          <div className="mt-6 flex gap-2.5">
+            {Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="shop-shimmer h-9 w-24 rounded-full" />
+            ))}
           </div>
-
-          <div className="mt-3 h-10 animate-pulse rounded-xl bg-white" />
-
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-48 animate-pulse rounded-xl bg-white"
-              />
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {Array.from({ length: 8 }, (_, index) => (
+              <div key={index} className="overflow-hidden rounded-[22px] border border-[#ECE3FB] bg-white">
+                <div className="shop-shimmer aspect-square" />
+                <div className="space-y-2 p-3 sm:p-4">
+                  <div className="shop-shimmer h-3.5 w-3/4 rounded-full" />
+                  <div className="shop-shimmer h-4 w-1/3 rounded-full" />
+                </div>
+              </div>
             ))}
           </div>
         </div>
@@ -969,9 +944,9 @@ const handleShareStore = async () => {
 
   if (error || !store) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-[#F8FAFD] px-5">
+      <main className="flex min-h-[100dvh] items-center justify-center bg-[#F8F3FF] px-5">
         <div className="text-center">
-          <StoreIcon className="mx-auto h-12 w-12 text-[#6D28D9]" />
+          <StoreIcon className="mx-auto h-12 w-12 text-[#7E22CE]" />
 
           <h1 className="mt-4 text-xl font-bold text-[#111827]">
             Store Not Found
@@ -989,211 +964,249 @@ const handleShareStore = async () => {
   // MAIN UI
   // ======================================================
 
+  const location = [store.address?.area, store.address?.city].filter(Boolean).join(", ");
+
   return (
-    <main className="min-h-[100dvh] bg-[#F8FAFD]">
-      {/* =================================================
-          DESKTOP HEADER
-      ================================================= */}
+    <main className="min-h-[100dvh] bg-[#F8F3FF] font-[family-name:var(--font-jakarta)]">
+      {isLoggedIn && (
+        <Navbar
+          search={search}
+          onSearchChange={handleSearch}
+          searchLoading={false}
+          city={userCity}
+          onLocationClick={() => {
+            setShowAddressModal(true);
+          }}
+        />
+      )}
 
-    {isLoggedIn && (
-  <Navbar
-    search={search}
-    onSearchChange={handleSearch}
-    searchLoading={false}
-    city={userCity}
-    onLocationClick={() => {
-      setShowAddressModal(true);
-    }}
-  />
-)}
-
-      {/* =================================================
-          MAIN CONTENT
-      ================================================= */}
-
-      <div
-  className={
-    isLoggedIn
-      ? "pt-[160px] lg:pt-[110px]"
-      : "pt-3"
-  }
->
-        <div className="mx-auto w-full max-w-[620px] px-2 py-2 sm:max-w-[1100px] sm:px-4">
-
+      <div className={isLoggedIn ? "pb-28 pt-[134px] md:pb-10 lg:pt-[100px]" : "pb-10 pt-3"}>
+        <div className="mx-auto w-full max-w-[1240px] px-4 py-4 sm:px-6">
           {/* ========================================
               STORE HEADER
           ======================================== */}
+          <section className="shop-fade-up relative overflow-hidden rounded-[32px] border border-[#ECE3FB] bg-white shadow-[0_30px_60px_-34px_rgba(76,29,149,0.55)]">
+            {/* Cover */}
+            <div className="relative h-[150px] overflow-hidden sm:h-[190px]" style={{ background: meshBackground }}>
+              <div
+                className="pointer-events-none absolute inset-0 opacity-[0.12]"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
+                  backgroundSize: "32px 32px",
+                  maskImage: "radial-gradient(ellipse at 70% 30%, black 10%, transparent 70%)",
+                  WebkitMaskImage: "radial-gradient(ellipse at 70% 30%, black 10%, transparent 70%)",
+                }}
+              />
+              {[["62%", "22%", 0, "h-4 w-4"], ["84%", "58%", 900, "h-3 w-3"], ["40%", "48%", 1600, "h-2.5 w-2.5"]].map(
+                ([left, top, d, size]) => (
+                  <svg
+                    key={String(left)}
+                    viewBox="0 0 24 24"
+                    className={`shop-twinkle absolute text-[#F0ABFC] ${size}`}
+                    style={{ left: left as string, top: top as string, "--delay": `${d}ms` } as React.CSSProperties}
+                    aria-hidden="true"
+                  >
+                    <path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="currentColor" />
+                  </svg>
+                )
+              )}
 
-          <section className="rounded-xl border border-[#E7EAF1] bg-white px-3 py-3 shadow-sm sm:px-5 sm:py-4">
-            <div className="flex items-center justify-between gap-3">
+              {/* Soft wave into the card body */}
+              <svg
+                className="absolute inset-x-0 -bottom-px h-[calc(46%+2px)] w-full"
+                viewBox="0 0 1200 120"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d="M0 70 C 260 130, 520 10, 820 60 S 1100 90, 1200 40 L1200 120 L0 120 Z" fill="#FFFFFF" opacity="0.18" />
+                <path d="M0 95 C 300 40, 600 120, 900 80 S 1120 70, 1200 90 L1200 120 L0 120 Z" fill="#FFFFFF" />
+              </svg>
 
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#F0EBFF]">
-                  <StoreIcon className="h-7 w-7 text-[#1E2365]" />
+              {/* Actions */}
+              <div className="absolute right-4 top-4 flex items-center gap-2 sm:right-6 sm:top-6 sm:gap-2.5">
+                <StoreAction label="Call store" onClick={handleContactStore} disabled={!store.phoneNumber}>
+                  <Phone className="h-5 w-5" />
+                </StoreAction>
+                <StoreAction label={isLiked ? "Unlike store" : "Like store"} onClick={handleLikeStore} disabled={likeLoading}>
+                  {likeLoading ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Heart
+                      className={`h-5 w-5 transition-all duration-300 ${
+                        isLiked ? "scale-110 fill-[#F472B6] text-[#F472B6]" : ""
+                      }`}
+                    />
+                  )}
+                </StoreAction>
+                <StoreAction label="Share store" onClick={handleShareStore}>
+                  <Share2 className="h-5 w-5" />
+                </StoreAction>
+              </div>
+            </div>
+
+            <div className="relative px-5 pb-6 sm:px-8 sm:pb-7">
+              {/* Avatar */}
+              <Tilt3D max={20} scale={1.06} className="-mt-16 w-fit rounded-[28px] sm:-mt-20 sm:rounded-[34px]">
+              <div className="flex h-[96px] w-[96px] items-center justify-center rounded-[28px] bg-white p-1.5 shadow-[0_18px_36px_-14px_rgba(76,29,149,0.55)] sm:h-[118px] sm:w-[118px] sm:rounded-[34px]">
+                <div className="flex h-full w-full items-center justify-center rounded-[22px] bg-gradient-to-br from-[#F5EDFF] to-[#E4D2FD] sm:rounded-[28px]">
+                  <span className="tilt-depth flex h-[70%] w-[70%]" style={{ "--depth": "18px" } as React.CSSProperties}>
+                    <CategoryIcon name={store.category || ""} className="h-full w-full drop-shadow-[0_10px_14px_rgba(76,29,149,0.3)]" />
+                  </span>
                 </div>
+              </div>
+              </Tilt3D>
 
+              <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <div className="min-w-0">
-                  <h1 className="truncate text-[17px] font-bold text-[#172554] sm:text-[20px]">
+                  <h1 className="text-[26px] font-extrabold capitalize leading-[1.08] tracking-[-0.035em] text-[#1E0B3D] sm:text-[36px]">
                     {store.storeName}
                   </h1>
 
-                  <p className="text-[11px] text-[#7182A6] sm:text-xs">
-                    {store.category}
-                  </p>
-
-                  {(store.address?.area ||
-                    store.address?.city) && (
-                    <div className="mt-1 flex items-center gap-1 text-[10px] text-[#7182A6] sm:text-xs">
-                      <MapPin className="h-3 w-3 shrink-0" />
-
-                      <span className="truncate">
-                        {store.address?.area}
-                        {store.address?.area &&
-                        store.address?.city
-                          ? ", "
-                          : ""}
-                        {store.address?.city}
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px] sm:text-[13.5px]">
+                    {store.category && (
+                      <span className="rounded-full bg-gradient-to-r from-[#F3E8FF] to-[#EDE4FF] px-3.5 py-1.5 font-bold text-[#6B21A8] ring-1 ring-[#E4D2FD]">
+                        {store.category}
                       </span>
+                    )}
+                    {location && (
+                      <span className="flex items-center gap-1.5 rounded-full bg-[#FAF7FF] px-3.5 py-1.5 font-semibold text-[#5B4B7A] ring-1 ring-[#ECE3FB]">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#9333EA]" />
+                        <span className="truncate">{location}</span>
+                      </span>
+                    )}
+                    {store.storeId && (
+                      <button
+                        type="button"
+                        onClick={() => copyStoreId(store.storeId)}
+                        className="flex items-center gap-1.5 rounded-full border border-dashed border-[#CDB5F2] px-3.5 py-1.5 font-bold text-[#5B4B7A] transition hover:border-[#7E22CE] hover:text-[#7E22CE] active:scale-95"
+                        title="Copy Store ID"
+                      >
+                        <span className="text-[#A79CC4]">ID</span> {store.storeId}
+                        {idCopied ? <Check className="h-3.5 w-3.5 text-[#16A34A]" /> : <Copy className="h-3.5 w-3.5" />}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Stats */}
+                <div className="grid shrink-0 grid-cols-2 gap-2.5 sm:flex sm:gap-3">
+                  <div className="rounded-[20px] bg-gradient-to-br from-[#FAF7FF] to-[#F1E7FF] px-5 py-3 ring-1 ring-[#ECE3FB] transition-transform duration-300 hover:-translate-y-1 hover:[transform:perspective(600px)_rotateX(8deg)]">
+                    <p className="text-[22px] font-extrabold leading-none tracking-[-0.03em] text-[#1E0B3D]">{products.length}</p>
+                    <p className="mt-1 flex items-center gap-1 text-[11.5px] font-semibold text-[#7D72A0]">
+                      <Package className="h-3.5 w-3.5" /> Products
+                    </p>
+                  </div>
+                  <div className="rounded-[20px] bg-gradient-to-br from-[#FAF7FF] to-[#F1E7FF] px-5 py-3 ring-1 ring-[#ECE3FB] transition-transform duration-300 hover:-translate-y-1 hover:[transform:perspective(600px)_rotateX(8deg)]">
+                    <p className="text-[22px] font-extrabold leading-none tracking-[-0.03em] text-[#1E0B3D]">
+                      {Math.max(categories.length - 1, 0)}
+                    </p>
+                    <p className="mt-1 flex items-center gap-1 text-[11.5px] font-semibold text-[#7D72A0]">
+                      <LayoutGrid className="h-3.5 w-3.5" /> Categories
+                    </p>
+                  </div>
+                  {/* The page only learns the like count after a like/unlike. */}
+                  {likeCount > 0 && (
+                    <div className="rounded-[20px] bg-gradient-to-br from-[#FFF5FA] to-[#FCE7F3] px-5 py-3 ring-1 ring-[#FBCFE8]">
+                      <p className="text-[22px] font-extrabold leading-none tracking-[-0.03em] text-[#1E0B3D]">{likeCount}</p>
+                      <p className="mt-1 flex items-center gap-1 text-[11.5px] font-semibold text-[#9D5C86]">
+                        <Heart className="h-3.5 w-3.5" /> Likes
+                      </p>
                     </div>
                   )}
                 </div>
               </div>
-
-             <div className="flex shrink-0 items-center gap-4">
-              {/* Contact Store */}
-<button
-  type="button"
-  onClick={handleContactStore}
-  disabled={!store.phoneNumber}
-  aria-label="Call store"
-  title="Contact Store"
-  className="flex items-center justify-center text-[#98A2B3] transition hover:scale-110 disabled:cursor-not-allowed disabled:opacity-40"
->
-  <Phone className="h-6 w-6" />
-</button>
-  {/* Like */}
-  <button
-    type="button"
-    onClick={handleLikeStore}
-    disabled={likeLoading}
-    className="flex items-center justify-center text-[#98A2B3] transition hover:scale-110 disabled:cursor-not-allowed disabled:opacity-60"
-    title={isLiked ? "Unlike Store" : "Like Store"}
-  >
-    {likeLoading ? (
-      <Loader2 className="h-5 w-5 animate-spin" />
-    ) : (
-      <Heart
-        className={`h-6 w-6 transition ${
-          isLiked
-            ? "fill-[#E91E63] text-[#E91E63]"
-            : "text-[#98A2B3]"
-        }`}
-      />
-    )}
-  </button>
-
-  {/* Share */}
-  <button
-    type="button"
-    onClick={handleShareStore}
-    className="flex items-center justify-center text-[#101828] transition hover:scale-110"
-    title="Share Store"
-  >
-    <Share2 className="h-5 w-5" />
-  </button>
-</div>
             </div>
           </section>
 
           {/* ========================================
-              STORE SEARCH
+              CATEGORY FILTER (sticky under the header)
           ======================================== */}
-
-          {/* <div className="mt-3">
-            <div className="flex h-10 items-center rounded-xl border border-[#E1E5EF] bg-white px-3">
-              <Search className="h-4 w-4 text-[#7182A6]" />
-
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search products in this store..."
-                className="ml-2 min-w-0 flex-1 bg-transparent text-[11px] text-[#172554] outline-none placeholder:text-[#8B99B8]"
-              />
+          <div className="mt-9 flex items-end justify-between gap-3">
+            <div>
+              <p className="mb-1.5 flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.24em] text-[#9333EA] sm:text-[11px]">
+                <span className="h-px w-6 bg-gradient-to-r from-[#C4A1F5] to-[#9333EA]" />
+                In this store
+              </p>
+              <h2 className="text-[21px] font-extrabold tracking-[-0.03em] text-[#1E0B3D] sm:text-[28px]">
+                {selectedCategory === "All" ? "All Products" : selectedCategory}
+              </h2>
             </div>
-          </div> */}
+            <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[12px] font-bold text-[#6E6190] ring-1 ring-[#ECE3FB]">
+              {filteredProducts.length} {filteredProducts.length === 1 ? "item" : "items"}
+            </span>
+          </div>
 
-          {/* ========================================
-              CATEGORY FILTER
-          ======================================== */}
-
-          <div className="scrollbar-hide mt-6 flex gap-2 overflow-x-auto pb-1">
-            {categories.map((category) => {
-              const active =
-                selectedCategory === category;
-
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() =>
-                    setSelectedCategory(category)
-                  }
-                  className={`
-                    flex h-8 shrink-0 items-center
-                    rounded-full px-4
-                    text-[12px] font-medium
-                    transition
-                    ${
+          <div
+            className={`sticky z-30 -mx-4 mt-4 bg-[#F8F3FF]/85 px-4 py-3 backdrop-blur-xl ${
+              isLoggedIn ? "top-[126px] lg:top-[84px]" : "top-0"
+            }`}
+          >
+            <div className="scrollbar-hide flex gap-2 overflow-x-auto [scrollbar-width:none]">
+              {categories.map((category, i) => {
+                const active = selectedCategory === category;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => setSelectedCategory(category)}
+                    style={{ "--delay": `${i * 50}ms` } as React.CSSProperties}
+                    className={`shop-fade-up flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-[13px] font-bold transition-all duration-300 active:scale-95 sm:text-sm ${
                       active
-                        ? "bg-[#6D28D9] text-white"
-                        : "border border-[#E2E6EF] bg-white text-[#172554]"
-                    }
-                  `}
-                >
-                  {category}
-
-                  {category === "More" && (
-                    <ChevronDown className="ml-1 h-3 w-3" />
-                  )}
-                </button>
-              );
-            })}
+                        ? "bg-[#1E0B3D] text-white shadow-[0_10px_20px_-10px_rgba(30,11,61,0.7)]"
+                        : "border border-[#E4D8F7] bg-white text-[#3B2A63] hover:border-[#B794F4] hover:text-[#7E22CE]"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                        active ? "bg-white/15" : "bg-[#F3E8FF]"
+                      }`}
+                    >
+                      {category === "All" ? (
+                        <LayoutGrid className="h-4 w-4" />
+                      ) : (
+                        <CategoryIcon name={category} className="h-5 w-5" />
+                      )}
+                    </span>
+                    {category}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* ========================================
               PRODUCTS
           ======================================== */}
-
-          <section className="mt-2">
+          <section className="mt-3">
             {filteredProducts.length === 0 ? (
-              <div className="rounded-xl border border-[#E5E8F0] bg-white py-14 text-center">
-                <Search className="mx-auto h-8 w-8 text-[#B8C0D4]" />
-
-                <h2 className="mt-3 text-base font-bold text-[#172554]">
-                  No products found
-                </h2>
-
-                <p className="mt-1 text-xs text-[#7182A6]">
-                  Try another search or category.
-                </p>
+              <div className="shop-fade-up rounded-[28px] border border-[#ECE3FB] bg-white py-16 text-center">
+                <EmptyBagIllustration />
+                <h2 className="mt-4 text-lg font-extrabold text-[#1E0B3D]">No products found</h2>
+                <p className="mt-1 text-sm text-[#7D72A0]">Try another search or category.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-                {filteredProducts.map((product) => (
-  <ProductCard
-    key={product._id}
-    product={product}
-    onClick={() => handleProductClick(product._id)}
-    onAddToCart={handleAddToCartClick}
-    addingToCart={addingProductId === product._id}
-  />
-))}
+              <div
+                key={selectedCategory}
+                className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5"
+              >
+                {filteredProducts.map((product, i) => (
+                  <Reveal key={product._id} delayMs={(i % 4) * 70} className="h-full">
+                    <ShopProductCard
+                      product={product as unknown as ApiProduct}
+                      onOpen={() => handleProductClick(product._id)}
+                      onAdd={() => handleAddToCartClick(product)}
+                      adding={addingProductId === product._id}
+                    />
+                  </Reveal>
+                ))}
               </div>
             )}
           </section>
         </div>
       </div>
+
+      {isLoggedIn && <MobileBottomNav />}
 
       {/* ==========================================
     SELECT PRODUCT SIZE MODAL
@@ -1208,7 +1221,7 @@ const handleShareStore = async () => {
     }}
   >
     <div
-      className="relative w-full max-w-[380px] rounded-2xl bg-white p-5 shadow-2xl"
+      className="shop-fade-up relative w-full max-w-[380px] rounded-[24px] bg-white p-6 font-[family-name:var(--font-jakarta)] shadow-2xl"
       onClick={(e) => e.stopPropagation()}
     >
       {/* CLOSE BUTTON */}
@@ -1223,7 +1236,7 @@ const handleShareStore = async () => {
         <X size={20} />
       </button>
 
-      <h2 className="text-lg font-bold text-[#172554]">
+      <h2 className="text-lg font-bold text-[#1E0B3D]">
         Select Size
       </h2>
 
@@ -1243,10 +1256,10 @@ const handleShareStore = async () => {
               key={item.size}
               type="button"
               onClick={() => setSelectedCartSize(item.size)}
-              className={`min-w-12 rounded-lg border px-4 py-2.5 text-sm font-semibold transition ${
+              className={`min-w-12 rounded-full border px-4 py-2.5 text-sm font-semibold transition ${
                 selectedCartSize === item.size
-                  ? "border-[#6D28D9] bg-[#6D28D9] text-white"
-                  : "border-gray-200 bg-white text-gray-700 hover:border-[#6D28D9]"
+                  ? "border-[#7E22CE] bg-[#7E22CE] text-white"
+                  : "border-gray-200 bg-white text-gray-700 hover:border-[#7E22CE]"
               }`}
             >
               {item.size}
@@ -1266,7 +1279,7 @@ const handleShareStore = async () => {
             selectedCartSize
           )
         }
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#6D28D9] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#5B21B6] disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#A855F7] to-[#5B21B6] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#5B21B6] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {addingProductId === selectedCartProduct._id ? (
           <>
@@ -1315,10 +1328,10 @@ const handleShareStore = async () => {
 
       {/* Content */}
       <div className="pt-2 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F1EAFE]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F1E7FF]">
           <UserRound
             size={28}
-            className="text-[#6D28D9]"
+            className="text-[#7E22CE]"
           />
         </div>
 
@@ -1342,7 +1355,7 @@ const handleShareStore = async () => {
       `/login?redirect=${encodeURIComponent(redirectUrl)}`
     );
   }}
-  className="mt-6 w-full rounded-xl bg-[#6D28D9] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#5B21B6]"
+  className="mt-6 w-full rounded-xl bg-[#7E22CE] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#5B21B6]"
 >
   Login
 </button>
@@ -1386,7 +1399,7 @@ const handleShareStore = async () => {
       <button
         type="button"
         onClick={() => setDeliveryError(null)}
-        className="mt-6 w-full rounded-xl bg-[#6D28D9] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#5B21B6]"
+        className="mt-6 w-full rounded-xl bg-[#7E22CE] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#5B21B6]"
       >
         Okay
       </button>

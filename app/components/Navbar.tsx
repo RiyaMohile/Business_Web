@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter,usePathname  } from "next/navigation";
 
 import {
@@ -96,6 +96,22 @@ export default function Navbar({
 }: NavbarProps) {
   const router = useRouter();
 const pathname = usePathname();
+
+  // Lift the header with a soft shadow once the page scrolls.
+  const [scrolled, setScrolled] = useState(false);
+  const progressRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 8);
+      // Thin gradient bar at the top grows as the page scrolls.
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      progressRef.current?.style.setProperty("transform", `scaleX(${ratio})`);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // ======================================================
   // ACCOUNT STATES
@@ -524,351 +540,128 @@ const handleSelectAddress = (address: UserAddress) => {
       ====================================================== */}
 
       <header
-        className="
-          fixed
-          left-0
-          right-0
-          top-0
-          z-50
-          border-b
-          border-slate-100
-          bg-white
-        "
+        className={`fixed left-0 right-0 top-0 z-50 font-[family-name:var(--font-jakarta)] border-b backdrop-blur-xl transition-all duration-500 ${
+          scrolled
+            ? "border-[#ECE3FB] bg-[#F8F3FF]/85 shadow-[0_10px_30px_-18px_rgba(76,29,149,0.35)]"
+            : "border-transparent bg-[#F8F3FF]/95"
+        }`}
       >
-        {/* =====================================================
-            TOP ROW
-        ====================================================== */}
-
+        {/* SCROLL PROGRESS */}
         <div
-          className="
-            flex
-            h-[88px]
-            items-center
-            justify-between
-            px-5
-            sm:px-6
-            lg:h-[98px]
-            lg:px-10
-          "
-        >
-          {/* =================================================
-              LOGO
-          ================================================== */}
-<Link
-  href="/products"
-  className="flex shrink-0 items-center gap-3"
->
-  {/* Mobile: THOVER only */}
-  <span
-    className="
-      text-[24px]
-      font-bold
-      tracking-[-0.04em]
-      text-[#101828]
-      lg:hidden
-    "
-  >
-    THOVER
-  </span>
+          ref={progressRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] origin-left bg-gradient-to-r from-[#A855F7] via-[#E879F9] to-[#6D28D9]"
+          style={{ transform: "scaleX(0)" }}
+        />
+        {/* TOP ROW */}
+        <div className="flex h-[64px] items-center justify-between gap-3 px-4 sm:px-6 lg:h-[84px] lg:px-10">
+          {/* LOGO */}
+          <Link href="/products" className="group flex shrink-0 items-center gap-2 lg:gap-3">
+            <Image
+              src="/icon.png"
+              alt="Thover"
+              width={44}
+              height={44}
+              priority
+              className="h-8 w-8 rounded-[8px] object-contain transition-transform duration-500 group-hover:rotate-[-6deg] group-hover:scale-105 lg:h-11 lg:w-11"
+            />
+            <span className="text-[22px] font-extrabold tracking-[-0.03em] text-[#1E0B3D] lg:text-[28px]">
+              THOVER
+            </span>
+          </Link>
 
-  {/* Desktop: Icon + THOVER */}
-  <div className="hidden items-center gap-3 lg:flex">
-    <Image
-      src="/icon.png"
-      alt="Thover"
-      width={50}
-      height={50}
-      priority
-      className="h-[50px] w-[50px] rounded-[8px] object-contain"
-    />
-
-    <span
-      className="
-        text-[30px]
-        font-bold
-        tracking-[-0.04em]
-        text-[#101828]
-      "
-    >
-      THOVER
-    </span>
-  </div>
-</Link>
-
-          {/* =================================================
-              DESKTOP SEARCH
-          ================================================== */}
-
-          <div
-            className="
-              hidden
-              flex-1
-              justify-center
-              px-8
-              lg:flex 
-            "
-          >
-            <div
-              className="
-                flex
-                h-[60px]
-                w-full
-                max-w-[750px]
-                items-center
-                rounded-2xl
-                border
-                border-slate-200
-                bg-white
-                px-5
-              "
-            >
-              <Search
-                size={26}
-                strokeWidth={2}
-                className="shrink-0 text-[#101828]"
-              />
-
+          {/* DESKTOP SEARCH */}
+          <div className="hidden flex-1 justify-center px-8 lg:flex">
+            <div className="flex h-[54px] w-full max-w-[720px] items-center rounded-full border border-[#E4D8F7] bg-white px-5 shadow-[0_6px_18px_rgba(76,29,149,0.06)] transition-all duration-300 focus-within:border-[#B794F4] focus-within:shadow-[0_10px_28px_-10px_rgba(126,34,206,0.35)] focus-within:ring-4 focus-within:ring-[#7E22CE]/10">
+              <Search size={22} strokeWidth={2} className="shrink-0 text-[#5B4B7A]" />
               <input
-  type="text"
-  value={search}
-  onChange={(e) => onSearchChange(e.target.value)}
-  onKeyDown={(e) => {
-    if (e.key === "Enter" && /^\d{8}$/.test(search.trim())) {
-      e.preventDefault();
-      void handleStoreIdSearch();
-    }
-  }}
-  placeholder="Search products, stores, categories or Store ID..."
-  className="
-    ml-5
-    w-full
-    bg-transparent
-    text-[16px]
-    text-[#101828]
-    outline-none
-    placeholder:text-[#7182A6]
-  "
-/>
-
-             {(searchLoading || storeSearchLoading) && (
-  <Loader2
-    size={20}
-    className="shrink-0 animate-spin text-[#6D28D9]"
-  />
-)}
+                type="text"
+                value={search}
+                onChange={(e) => onSearchChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && /^\d{8}$/.test(search.trim())) {
+                    e.preventDefault();
+                    void handleStoreIdSearch();
+                  }
+                }}
+                placeholder="Search products, stores, categories or Store ID..."
+                className="ml-4 w-full bg-transparent text-[15px] text-[#1E0B3D] outline-none placeholder:text-[#A79CC4]"
+              />
+              {(searchLoading || storeSearchLoading) && (
+                <Loader2 size={20} className="shrink-0 animate-spin text-[#7E22CE]" />
+              )}
             </div>
           </div>
 
-          {/* =================================================
-              RIGHT SIDE
-          ================================================== */}
-
-          <div
-            className="
-              flex
-              shrink-0
-              items-center
-              gap-2
-              sm:gap-4
-            "
-          >
+          {/* RIGHT SIDE */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {/* LOCATION */}
-
             <button
               type="button"
               onClick={handleLocationClick}
-              className="
-                flex
-                items-center
-                gap-2
-                rounded-lg
-                px-2
-                py-2
-                transition
-                hover:bg-slate-50
-                sm:gap-3
-                sm:px-3
-              "
+              className="flex items-center gap-1.5 rounded-full bg-[#F1E7FF] px-3 py-2 transition duration-300 hover:bg-[#E9DBFF] active:scale-95 sm:gap-2 sm:px-4"
             >
-              <MapPin
-                size={25}
-                strokeWidth={2}
-                className="shrink-0 text-[#101828]"
-              />
-
-              <span
-  className="
-    block
-    max-w-[90px]
-    truncate
-    text-xs
-    font-semibold
-    text-[#101828]
-    sm:max-w-[160px]
-    sm:text-sm
-  "
->
-  {/* Mobile: City only */}
-  <span className="sm:hidden">
-    {selectedAddress?.city || city || "Select Location"}
-  </span>
-
-  {/* Desktop: Area + City */}
-  <span className="hidden sm:block">
-    {selectedAddress
-      ? `${selectedAddress.area || ""}${
-          selectedAddress.city
-            ? `, ${selectedAddress.city}`
-            : ""
-        }`
-      : city || "Select Location"}
-  </span>
-</span>
+              <MapPin size={18} strokeWidth={2.2} className="shrink-0 fill-[#7E22CE] text-[#F1E7FF]" />
+              <span className="block max-w-[80px] truncate text-xs font-semibold text-[#1E0B3D] sm:max-w-[170px] sm:text-sm">
+                {/* Mobile: City only */}
+                <span className="sm:hidden">{selectedAddress?.city || city || "Location"}</span>
+                {/* Desktop: Area + City */}
+                <span className="hidden sm:block">
+                  {selectedAddress
+                    ? `${selectedAddress.area || ""}${selectedAddress.city ? `, ${selectedAddress.city}` : ""}`
+                    : city || "Select Location"}
+                </span>
+              </span>
+              <ChevronDown size={16} className="shrink-0 text-[#1E0B3D]" />
             </button>
 
             {/* CART */}
-
-<button
-  type="button"
-  onClick={() => router.push("/cart")}
-  className="
-    relative
-    flex
-    h-[48px]
-    w-[48px]
-    shrink-0
-    items-center
-    justify-center
-    
-    bg-white
-    text-[#101828]
-    transition
-    hover:bg-slate-50
-  "
-  aria-label="Cart"
->
-  <ShoppingCart
-    size={25}
-    strokeWidth={1.8}
-  />
-
-  {cartCount > 0 && (
-    <span
-      className="
-        absolute
-        -right-1
-        -top-1
-        flex
-        h-5
-        min-w-5
-        items-center
-        justify-center
-        rounded-full
-        bg-[#6D28D9]
-        px-1
-        text-[10px]
-        font-bold
-        text-white
-      "
-    >
-      {cartCount > 99 ? "99+" : cartCount}
-    </span>
-  )}
-</button>
+            <button
+              type="button"
+              onClick={() => router.push("/cart")}
+              className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#1E0B3D] transition duration-300 hover:bg-[#F1E7FF] active:scale-90 lg:h-12 lg:w-12"
+              aria-label="Cart"
+            >
+              <ShoppingCart size={24} strokeWidth={1.9} />
+              {cartCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#9333EA] px-1 text-[10px] font-bold text-white ring-2 ring-[#F8F3FF]">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
+            </button>
 
             {/* PROFILE */}
-
             <button
               type="button"
               onClick={handleProfileClick}
-              className="
-                flex
-                h-[48px]
-                w-[48px]
-                shrink-0
-                items-center
-                justify-center
-                
-                bg-white
-                text-[#475467]
-                transition
-                hover:bg-slate-50
-              "
+              aria-label="Profile"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F1E7FF] text-[#1E0B3D] transition duration-300 hover:bg-[#E9DBFF] active:scale-90 lg:h-12 lg:w-12"
             >
-              <UserRound
-                size={25}
-                strokeWidth={1.8}
-              />
+              <UserRound size={22} strokeWidth={1.9} />
             </button>
           </div>
         </div>
 
-        {/* =====================================================
-            MOBILE SEARCH
-        ====================================================== */}
-
-        <div
-          className="
-            block
-            border-t
-            border-slate-100
-            bg-[#faf9ff]
-            px-5
-            pb-2
-            pt-3
-            lg:hidden
-          "
-        >
-          <div
-            className="
-              flex
-              h-[40px]
-              w-full
-              items-center
-              rounded-xl
-              border
-              border-slate-200
-              bg-white
-              px-4
-            "
-          >
-            <Search
-              size={21}
-              strokeWidth={2}
-              className="
-                shrink-0
-                text-[#7182A6]
-              "
-            />
-
+        {/* MOBILE SEARCH */}
+        <div className="block px-4 pb-3 pt-1 sm:px-6 lg:hidden">
+          <div className="flex h-[46px] w-full items-center rounded-full border border-[#E4D8F7] bg-white px-4 shadow-[0_6px_18px_rgba(76,29,149,0.06)] transition-all duration-300 focus-within:border-[#B794F4] focus-within:shadow-[0_10px_28px_-10px_rgba(126,34,206,0.35)] focus-within:ring-4 focus-within:ring-[#7E22CE]/10">
+            <Search size={20} strokeWidth={2} className="shrink-0 text-[#5B4B7A]" />
             <input
-  type="text"
-  value={search}
-  onChange={(e) => onSearchChange(e.target.value)}
-  onKeyDown={(e) => {
-    if (e.key === "Enter" && /^\d{8}$/.test(search.trim())) {
-      e.preventDefault();
-      void handleStoreIdSearch();
-    }
-  }}
-  placeholder="Search products or Store ID..."
-  className="
-    ml-3
-    w-full
-    bg-transparent
-    text-sm
-    text-[#101828]
-    outline-none
-    placeholder:text-[#7182A6]
-  "
-/>
-
+              type="text"
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && /^\d{8}$/.test(search.trim())) {
+                  e.preventDefault();
+                  void handleStoreIdSearch();
+                }
+              }}
+              placeholder="Search products or Store ID..."
+              className="ml-3 w-full bg-transparent text-sm text-[#1E0B3D] outline-none placeholder:text-[#A79CC4]"
+            />
             {(searchLoading || storeSearchLoading) && (
-  <Loader2
-    size={18}
-    className="shrink-0 animate-spin text-[#6D28D9]"
-  />
-)}
+              <Loader2 size={18} className="shrink-0 animate-spin text-[#7E22CE]" />
+            )}
           </div>
         </div>
       </header>
@@ -1266,7 +1059,7 @@ const handleSelectAddress = (address: UserAddress) => {
                     size={28}
                     className="
                       animate-spin
-                      text-[#6D28D9]
+                      text-[#7E22CE]
                     "
                   />
                 </div>
@@ -1293,10 +1086,10 @@ const handleSelectAddress = (address: UserAddress) => {
                           justify-center
                           overflow-hidden
                           rounded-full
-                          bg-[#F4ECFF]
+                          bg-[#F1E7FF]
                           text-3xl
                           font-bold
-                          text-[#6D28D9]
+                          text-[#7E22CE]
                         "
                       >
                         {accountUser?.profilePic ||
@@ -1411,7 +1204,7 @@ const handleSelectAddress = (address: UserAddress) => {
                       >
                         <UserRound
                           size={19}
-                          className="text-[#6D28D9]"
+                          className="text-[#7E22CE]"
                         />
                       </div>
 
@@ -1466,7 +1259,7 @@ const handleSelectAddress = (address: UserAddress) => {
                       >
                         <UserRound
                           size={19}
-                          className="text-[#6D28D9]"
+                          className="text-[#7E22CE]"
                         />
                       </div>
 
@@ -1522,7 +1315,7 @@ const handleSelectAddress = (address: UserAddress) => {
                         >
                           <Phone
                             size={19}
-                            className="text-[#6D28D9]"
+                            className="text-[#7E22CE]"
                           />
                         </div>
 
@@ -1582,7 +1375,7 @@ const handleSelectAddress = (address: UserAddress) => {
                             className="
                               text-sm
                               font-bold
-                              text-[#6D28D9]
+                              text-[#7E22CE]
                             "
                           >
                             @
@@ -1643,7 +1436,7 @@ const handleSelectAddress = (address: UserAddress) => {
                     <div className="flex items-center gap-2">
                       <Package
                         size={18}
-                        className="text-[#6D28D9]"
+                        className="text-[#7E22CE]"
                       />
 
                       <h3 className="text-base font-bold text-[#101828]">
@@ -1737,7 +1530,7 @@ const handleSelectAddress = (address: UserAddress) => {
                               size={24}
                               className="
                                 animate-spin
-                                text-[#6D28D9]
+                                text-[#7E22CE]
                               "
                             />
                           </div>
@@ -1814,12 +1607,12 @@ const handleSelectAddress = (address: UserAddress) => {
                                     items-center
                                     justify-center
                                     rounded-full
-                                    bg-[#F0EBFF]
+                                    bg-[#F1E7FF]
                                   "
                                 >
                                   <StoreIcon
                                     size={20}
-                                    className="text-[#6D28D9]"
+                                    className="text-[#7E22CE]"
                                   />
                                 </div>
 
@@ -1907,7 +1700,7 @@ const handleSelectAddress = (address: UserAddress) => {
                   gap-2
                   rounded-xl
                   bg-gradient-to-r
-                  from-[#7C3AED]
+                  from-[#A855F7]
                   to-[#5B21B6]
                   px-4
                   py-3.5
@@ -2018,7 +1811,7 @@ const handleSelectAddress = (address: UserAddress) => {
                 className="
                   flex-1
                   rounded-xl
-                  bg-[#6D28D9]
+                  bg-[#7E22CE]
                   px-4
                   py-3
                   text-sm

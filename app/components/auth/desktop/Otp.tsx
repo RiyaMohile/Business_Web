@@ -29,6 +29,8 @@ export default function Otp() {
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [timer, setTimer] = useState(60);
+  // The backend allows ONE resend per OTP (per 10 minutes).
+  const [resendUsed, setResendUsed] = useState(false);
   const [deviceId, setDeviceId] = useState("");
 
   const inputRefs = useRef<
@@ -52,6 +54,13 @@ export default function Otp() {
     setDeviceId(
       localStorage.getItem("deviceId") || ""
     );
+
+    try {
+      const rid = sessionStorage.getItem("requestId");
+      setResendUsed(
+        !!rid && sessionStorage.getItem("otpResendUsedFor") === rid
+      );
+    } catch {}
 
     setMounted(true);
   }, []);
@@ -298,13 +307,20 @@ export default function Otp() {
   // RESEND OTP
   // ==========================================
 
+  const markResendUsed = () => {
+    setResendUsed(true);
+    try {
+      sessionStorage.setItem("otpResendUsedFor", requestId);
+    } catch {}
+  };
+
   const handleResendOTP = async () => {
     if (!mobile) {
       alert("Mobile number not found.");
       return;
     }
 
-    if (timer > 0) {
+    if (timer > 0 || resendUsed) {
       return;
     }
 
@@ -313,7 +329,7 @@ export default function Otp() {
 
       await resendOTPRequest(mobile);
 
-      setTimer(60);
+      markResendUsed();
       setOtp("");
 
       inputRefs.current[0]?.focus();
@@ -325,6 +341,16 @@ export default function Otp() {
         "Resend OTP error:",
         err
       );
+
+      const code = err?.response?.data?.code;
+
+      if (code === "OTP_RESEND_USED") {
+        markResendUsed();
+      } else if (code === "OTP_RESEND_TOO_SOON") {
+        setTimer(
+          Number(err?.response?.data?.retryAfterSeconds) || 60
+        );
+      }
 
       alert(
         err?.response?.data?.message ||
@@ -508,18 +534,18 @@ export default function Otp() {
 
         <div className="mt-6 text-center">
 
-          {timer > 0 ? (
+          {resendUsed ? (
+            <p className="text-sm text-slate-500">
+              OTP resent. Didn&apos;t get it? You can request a new OTP after 10 minutes.
+            </p>
+          ) : timer > 0 ? (
             <p className="text-sm text-[#7182A6]">
 
               Resend OTP{" "}
 
               <span className="font-semibold text-[#6D28D9]">
                 (
-                00:
-                {String(timer).padStart(
-                  2,
-                  "0"
-                )}
+                {String(Math.floor(timer / 60)).padStart(2, "0")}:{String(timer % 60).padStart(2, "0")}
                 )
               </span>
 

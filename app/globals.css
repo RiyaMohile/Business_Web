@@ -24,3 +24,449 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* ======================================================
+   Shop home motion (premium, subtle)
+   ====================================================== */
+@keyframes shop-fade-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes shop-ken-burns {
+  from { transform: scale(1.12); }
+  to { transform: scale(1); }
+}
+@keyframes shop-shimmer {
+  100% { transform: translateX(100%); }
+}
+@keyframes shop-shine {
+  from { transform: translateX(-120%) skewX(-20deg); }
+  to { transform: translateX(220%) skewX(-20deg); }
+}
+@keyframes shop-glow {
+  0%, 100% { box-shadow: 0 8px 22px rgba(147, 51, 234, 0.3); }
+  50% { box-shadow: 0 8px 30px rgba(147, 51, 234, 0.55); }
+}
+@keyframes shop-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.shop-fade-up {
+  opacity: 0;
+  animation: shop-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--delay, 0ms);
+}
+.shop-reveal {
+  opacity: 0;
+  transform: perspective(1200px) translateY(48px) rotateX(22deg) scale(0.94);
+  transform-origin: 50% 100%;
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--delay, 0ms);
+}
+.shop-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+.shop-ken-burns {
+  animation: shop-ken-burns 6s ease-out forwards;
+}
+.shop-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: #EFE7FB;
+}
+.shop-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  animation: shop-shimmer 1.4s infinite;
+}
+.shop-shine {
+  position: relative;
+  overflow: hidden;
+}
+.shop-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translateX(-120%) skewX(-20deg);
+}
+.group:hover .shop-shine::after,
+.shop-shine:hover::after {
+  animation: shop-shine 0.9s ease;
+}
+.shop-glow {
+  animation: shop-glow 2.6s ease-in-out infinite;
+}
+.shop-progress {
+  transform-origin: left;
+  animation: shop-progress var(--duration, 5s) linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-fade-up,
+  .shop-reveal,
+  .shop-ken-burns,
+  .shop-glow,
+  .shop-progress,
+  .shop-shimmer::after,
+  .shop-shine::after {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@keyframes shop-float {
+  0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+  50% { transform: translateY(-10px) rotate(var(--rot, 0deg)); }
+}
+.shop-float {
+  transform: rotate(var(--rot, 0deg));
+  animation: shop-float 6s ease-in-out infinite;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes shop-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+.shop-twinkle {
+  animation: shop-twinkle 3.2s ease-in-out infinite;
+  animation-delay: var(--delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-float, .shop-twinkle { animation: none !important; }
+}
+
+/* ======================================================
+   3D tilt + glare (see Tilt3D.tsx)
+   ====================================================== */
+.tilt-3d {
+  position: relative;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--ts, 1));
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.tilt-3d[data-active="true"] {
+  --ts: var(--tilt-scale, 1.02);
+  transition: transform 0.12s ease-out;
+}
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%);
+  mix-blend-mode: overlay;
+}
+.tilt-3d[data-active="true"] .tilt-glare {
+  opacity: 1;
+}
+/* Children opt into depth with --depth (px of parallax travel). */
+.tilt-depth {
+  transition: translate 0.6s cubic-bezier(0.22, 1, 0.36, 1), scale 0.7s ease-out;
+  translate: calc(var(--px, 0) * var(--depth, 12px)) calc(var(--py, 0) * var(--depth, 12px));
+}
+.tilt-3d[data-active="true"] .tilt-depth {
+  transition: translate 0.12s ease-out, scale 0.7s ease-out;
+}
+
+/* Hero: pointer-driven 3D stage */
+.hero-stage {
+  transform: rotateY(calc(var(--mx, 0) * 18deg)) rotateX(calc(var(--my, 0) * -14deg));
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero-copy {
+  translate: calc(var(--mx, 0) * -12px) calc(var(--my, 0) * -8px);
+  transition: translate 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes orbit-spin {
+  to { transform: rotate(360deg); }
+}
+.orbit-ring {
+  animation: orbit-spin var(--spin, 20s) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt-3d, .hero-stage { transform: none !important; }
+  .tilt-depth, .hero-copy { translate: none !important; }
+  .orbit-ring { animation: none !important; }
+}
+
+/* ======================================================
+   Luxe dark theme (shop home + store)
+   ====================================================== */
+.font-display { font-family: var(--font-fraunces), Georgia, serif; }
+.font-body { font-family: var(--font-manrope), system-ui, sans-serif; }
+.font-mono-luxe { font-family: var(--font-jbmono), ui-monospace, monospace; }
+
+.text-luxe {
+  background: linear-gradient(95deg, #F4B6C2 0%, #F2C9A0 45%, #C7B8F5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.bg-luxe { background: linear-gradient(95deg, #F4B6C2 0%, #F2C9A0 45%, #C7B8F5 100%); }
+.text-outline-luxe {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(244, 182, 194, 0.55);
+}
+
+/* Starfield: layered tiny dots, slowly drifting */
+.luxe-stars {
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, rgba(255,255,255,0.55), transparent 60%),
+    radial-gradient(1px 1px at 120px 80px, rgba(255,255,255,0.35), transparent 60%),
+    radial-gradient(1.5px 1.5px at 200px 160px, rgba(244,182,194,0.6), transparent 60%),
+    radial-gradient(1px 1px at 60px 210px, rgba(255,255,255,0.4), transparent 60%),
+    radial-gradient(1px 1px at 260px 40px, rgba(199,184,245,0.55), transparent 60%),
+    radial-gradient(1px 1px at 170px 260px, rgba(255,255,255,0.3), transparent 60%);
+  background-size: 300px 300px;
+  animation: luxe-drift 120s linear infinite;
+}
+@keyframes luxe-drift {
+  to { background-position: 300px -600px; }
+}
+
+/* Iridescent morphing glass orb */
+.luxe-blob {
+  border-radius: 46% 54% 58% 42% / 48% 42% 58% 52%;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 14%),
+    radial-gradient(circle at 62% 30%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 10%),
+    radial-gradient(circle at 70% 68%, rgba(242,201,160,0.9) 0%, rgba(242,201,160,0) 45%),
+    radial-gradient(circle at 25% 70%, rgba(167,139,250,0.95) 0%, rgba(167,139,250,0) 50%),
+    conic-gradient(from 210deg at 50% 50%, #C7B8F5, #F4B6C2, #F2C9A0, #A78BFA, #8B7CF0, #C7B8F5);
+  box-shadow:
+    inset 0 0 50px rgba(255, 255, 255, 0.45),
+    inset -30px -40px 80px rgba(60, 30, 110, 0.55),
+    inset 20px 20px 60px rgba(255, 240, 245, 0.35),
+    0 0 120px rgba(199, 184, 245, 0.35);
+  animation: luxe-morph 14s ease-in-out infinite, luxe-spin 40s linear infinite;
+}
+@keyframes luxe-morph {
+  0%, 100% { border-radius: 46% 54% 58% 42% / 48% 42% 58% 52%; }
+  25% { border-radius: 58% 42% 44% 56% / 55% 58% 42% 45%; }
+  50% { border-radius: 42% 58% 52% 48% / 42% 52% 48% 58%; }
+  75% { border-radius: 54% 46% 60% 40% / 58% 44% 56% 42%; }
+}
+@keyframes luxe-spin { to { rotate: 360deg; } }
+
+@keyframes luxe-marquee { to { transform: translateX(-50%); } }
+.luxe-marquee { animation: luxe-marquee var(--marquee, 40s) linear infinite; }
+.luxe-marquee-reverse { animation: luxe-marquee var(--marquee, 40s) linear infinite reverse; }
+
+@keyframes luxe-scroll-dot {
+  0% { transform: translateY(0); opacity: 1; }
+  80% { transform: translateY(10px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+.luxe-scroll-dot { animation: luxe-scroll-dot 1.8s ease-in-out infinite; }
+
+/* Dark shimmer for skeletons on the luxe pages */
+.luxe-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: #1A151C;
+}
+.luxe-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  animation: shop-shimmer 1.6s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luxe-stars, .luxe-blob, .luxe-marquee, .luxe-marquee-reverse, .luxe-scroll-dot, .luxe-shimmer::after {
+    animation: none !important;
+  }
+}
+
+/* ===== Extra shop animations (lavender theme) ===== */
+
+/* Hero headline: each word rises out of a blur. */
+@keyframes anim-word {
+  from { opacity: 0; transform: translateY(0.55em) rotate(4deg); filter: blur(10px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.anim-word {
+  display: inline-block;
+  opacity: 0;
+  animation: anim-word 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both;
+}
+
+/* Gradient text that slowly flows. */
+@keyframes anim-gradient-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.anim-gradient-flow {
+  background-size: 220% 100%;
+  animation: anim-gradient-flow 6s ease-in-out infinite;
+}
+
+/* Light sweep that crosses a button every few seconds. */
+@keyframes anim-sheen {
+  0%, 70% { transform: translateX(-130%) skewX(-20deg); }
+  100% { transform: translateX(330%) skewX(-20deg); }
+}
+.anim-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.anim-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgba(168, 85, 247, 0.28), transparent);
+  animation: anim-sheen 3.6s ease-in-out infinite;
+}
+
+/* Soft spotlight that follows the cursor inside the hero (uses --mx/--my). */
+.anim-spotlight {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  left: calc((var(--mx, 0.15) + 0.5) * 100%);
+  top: calc((var(--my, -0.1) + 0.5) * 100%);
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(240, 171, 252, 0.28), transparent 62%);
+  pointer-events: none;
+  transition: left 0.5s cubic-bezier(0.22, 1, 0.36, 1), top 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Little glowing dots that drift upwards. */
+@keyframes anim-rise {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-260px) scale(1.1); opacity: 0; }
+}
+.anim-rise {
+  animation: anim-rise var(--dur, 7s) ease-in var(--delay, 0ms) infinite;
+}
+
+/* Gentle idle bob for icons. */
+@keyframes anim-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.anim-bob {
+  animation: anim-bob 3.2s ease-in-out var(--delay, 0ms) infinite;
+}
+
+/* Quick wiggle on hover. */
+@keyframes anim-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-12deg) scale(1.08); }
+  50% { transform: rotate(9deg) scale(1.08); }
+  75% { transform: rotate(-5deg); }
+}
+.group:hover .anim-wiggle-hover {
+  animation: anim-wiggle 0.6s ease;
+}
+
+/* Section heading: accent line draws in, title slides up from a mask. */
+.anim-heading .anim-line {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+}
+.anim-heading .anim-title {
+  clip-path: inset(0 0 100% 0);
+  transform: translateY(40%);
+  transition: clip-path 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+.anim-heading.is-visible .anim-line { transform: scaleX(1); }
+.anim-heading.is-visible .anim-title { clip-path: inset(-10% -5% -20% -5%); transform: none; }
+
+/* Pop used when a chip becomes active. */
+@keyframes anim-pop {
+  0% { transform: scale(0.85); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+.anim-pop {
+  animation: anim-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Ring + sparks that burst from the add button on click. */
+@keyframes anim-burst-ring {
+  from { transform: scale(0.6); opacity: 0.9; }
+  to { transform: scale(2.4); opacity: 0; }
+}
+.anim-burst-ring {
+  animation: anim-burst-ring 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes anim-spark {
+  from { transform: rotate(var(--a)) translateY(0) scale(1); opacity: 1; }
+  to { transform: rotate(var(--a)) translateY(-30px) scale(0.3); opacity: 0; }
+}
+.anim-spark {
+  animation: anim-spark 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Soft pulsing halo, e.g. behind a discount badge. */
+@keyframes anim-pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.5); }
+  100% { box-shadow: 0 0 0 10px rgba(168, 85, 247, 0); }
+}
+.anim-pulse-ring {
+  animation: anim-pulse-ring 2.2s ease-out infinite;
+}
+
+/* Arrow that nudges forward on a loop. */
+@keyframes anim-nudge {
+  0%, 60%, 100% { transform: translateX(0); }
+  75% { transform: translateX(5px); }
+}
+.anim-nudge {
+  animation: anim-nudge 2.4s ease-in-out infinite;
+}
+
+/* Rotating conic border (Store ID icon). */
+@keyframes anim-spin-slow { to { transform: rotate(360deg); } }
+.anim-spin-slow {
+  animation: anim-spin-slow 6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-word,
+  .anim-gradient-flow,
+  .anim-sheen::before,
+  .anim-rise,
+  .anim-bob,
+  .group:hover .anim-wiggle-hover,
+  .anim-pop,
+  .anim-burst-ring,
+  .anim-spark,
+  .anim-pulse-ring,
+  .anim-nudge,
+  .anim-spin-slow {
+    animation: none !important;
+  }
+  .anim-word { opacity: 1; }
+  .anim-rise, .anim-spark, .anim-burst-ring { display: none; }
+  .anim-heading .anim-line,
+  .anim-heading .anim-title {
+    transform: none;
+    clip-path: none;
+    transition: none;
+  }
+  .anim-spotlight { transition: none; }
+}

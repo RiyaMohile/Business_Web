@@ -3,11 +3,6 @@
 import React, { useState, useEffect } from 'react';
 
 const ThoverDeleteAccount = () => {
-  const [page, setPage] = useState('public'); // 'public', 'admin'
-  const [adminAuth, setAdminAuth] = useState(null);
-  const [adminPassword, setAdminPassword] = useState('');
-  const [showAdminLogin, setShowAdminLogin] = useState(false);
-
   // ============ PUBLIC FORM STATE ============
   const [formData, setFormData] = useState({
     fullName: '',
@@ -25,11 +20,6 @@ const ThoverDeleteAccount = () => {
   const [successData, setSuccessData] = useState(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [loading, setLoading] = useState(false);
-
-  // ============ ADMIN STATE ============
-  const [adminRequests, setAdminRequests] = useState([]);
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [adminLoading, setAdminLoading] = useState(false);
 
   const THOVER_COLORS = {
     primary: '#FF6B35', // Warm orange for delivery
@@ -156,53 +146,7 @@ const ThoverDeleteAccount = () => {
   }
 };
 
-  // ============ ADMIN HANDLERS ============
-  const handleAdminLogin = (e) => {
-    e.preventDefault();
-    // In production, verify against a secure backend
-    if (adminPassword === 'demo-admin-2024') {
-      setAdminAuth(true);
-      setShowAdminLogin(false);
-      loadAdminRequests();
-    } else {
-      alert('Invalid password');
-    }
-  };
-
-  const loadAdminRequests = async () => {
-    setAdminLoading(true);
-    try {
-      const response = await fetch('/api/admin/deletion-requests');
-      if (!response.ok) throw new Error('Failed to load requests');
-      const data = await response.json();
-      setAdminRequests(data);
-    } catch (error) {
-      alert('Failed to load requests: ' + error.message);
-    } finally {
-      setAdminLoading(false);
-    }
-  };
-
-  const updateRequestStatus = async (id, status) => {
-    try {
-      const response = await fetch(`/api/admin/deletion-requests/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
-      if (!response.ok) throw new Error('Failed to update');
-      loadAdminRequests();
-    } catch (error) {
-      alert('Error: ' + error.message);
-    }
-  };
-
-  const filteredRequests = statusFilter === 'all' 
-    ? adminRequests 
-    : adminRequests.filter(r => r.status === statusFilter);
-
   // ============ RENDER PUBLIC PAGE ============
-  if (page === 'public') {
     if (formSubmitted && successData) {
       return (
         <div style={{ background: '#fff' }}>
@@ -319,27 +263,6 @@ const ThoverDeleteAccount = () => {
     </div>
   </div>
 </header>
-
-        {/* Admin Login Modal */}
-        {showAdminLogin && !adminAuth && (
-          <div style={styles.modalOverlay} onClick={() => setShowAdminLogin(false)}>
-            <div style={styles.modal} onClick={e => e.stopPropagation()}>
-              <h2>Admin Login</h2>
-              <form onSubmit={handleAdminLogin}>
-                <input
-                  type="password"
-                  value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
-                  placeholder="Enter admin password"
-                  style={styles.input}
-                />
-                <button type="submit" style={{ ...styles.button, ...styles.buttonPrimary }}>
-                  Login
-                </button>
-              </form>
-            </div>
-          </div>
-        )}
 
         {/* Main Content */}
         <main style={styles.container}>
@@ -642,160 +565,6 @@ const ThoverDeleteAccount = () => {
         </footer>
       </div>
     );
-  }
-
-  // ============ RENDER ADMIN PAGE ============
-  if (page === 'admin') {
-    if (!adminAuth) {
-      return (
-        <div style={{ background: '#f5f5f5', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={styles.modal}>
-            <h2>Admin access required</h2>
-            <form onSubmit={handleAdminLogin}>
-              <input
-                type="password"
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                placeholder="Enter admin password"
-                style={styles.input}
-              />
-              <button type="submit" style={{ ...styles.button, ...styles.buttonPrimary }}>
-                Login
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage('public')}
-                style={{ ...styles.button, background: '#e0e0e0', marginTop: '0.5rem' }}
-              >
-                Back
-              </button>
-            </form>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div style={{ background: '#f5f5f5', minHeight: '100vh' }}>
-        <header style={styles.header}>
-          <div style={styles.container}>
-            <div>
-              <div style={styles.logo}>🛵 Thover Admin</div>
-              <p style={{ fontSize: '12px', color: '#666', margin: '4px 0 0' }}>Deletion Requests Dashboard</p>
-            </div>
-            <button
-              onClick={() => {
-                setAdminAuth(null);
-                setAdminPassword('');
-                setPage('public');
-              }}
-              style={{ ...styles.button, background: '#e0e0e0' }}
-            >
-              Logout
-            </button>
-          </div>
-        </header>
-
-        <main style={styles.container}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '2rem 0' }}>
-            <h1 style={{ margin: 0 }}>Deletion Requests</h1>
-            <button
-              onClick={loadAdminRequests}
-              style={{ ...styles.button, ...styles.buttonPrimary }}
-              disabled={adminLoading}
-            >
-              {adminLoading ? 'Loading...' : 'Refresh'}
-            </button>
-          </div>
-
-          {/* Filters */}
-          <div style={{ marginBottom: '1.5rem', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {['all', 'pending', 'completed', 'rejected'].map(status => (
-              <button
-                key={status}
-                onClick={() => setStatusFilter(status)}
-                style={{
-                  ...styles.button,
-                  background: statusFilter === status ? THOVER_COLORS.accent : '#e0e0e0',
-                  color: statusFilter === status ? 'white' : '#333',
-                  textTransform: 'capitalize',
-                  fontSize: '14px',
-                }}
-              >
-                {status}
-              </button>
-            ))}
-          </div>
-
-          {/* Requests Table */}
-          <div style={styles.tableWrapper}>
-            <table style={styles.table}>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Phone</th>
-                  <th>Type</th>
-                  <th>Status</th>
-                  <th>Date</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredRequests.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" style={{ textAlign: 'center', padding: '2rem', color: '#999' }}>
-                      No requests found
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRequests.map(req => (
-                    <tr key={req.id}>
-                      <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{req.referenceId}</td>
-                      <td>{req.fullName}</td>
-                      <td>+91 {req.phone}</td>
-                      <td>{req.requestType === 'delete-all' ? 'Full Delete' : 'Partial'}</td>
-                      <td>
-                        <span style={{
-                          background: req.status === 'pending' ? '#FFC107' : (req.status === 'completed' ? '#4CAF50' : '#F44336'),
-                          color: 'white',
-                          padding: '4px 8px',
-                          borderRadius: '4px',
-                          fontSize: '12px',
-                          textTransform: 'capitalize',
-                        }}>
-                          {req.status}
-                        </span>
-                      </td>
-                      <td style={{ fontSize: '12px', color: '#666' }}>
-                        {new Date(req.createdAt).toLocaleDateString('en-IN')}
-                      </td>
-                      <td>
-                        <select
-                          onChange={(e) => updateRequestStatus(req.id, e.target.value)}
-                          value={req.status}
-                          style={{
-                            padding: '4px',
-                            fontSize: '12px',
-                            border: '0.5px solid #ccc',
-                            borderRadius: '4px',
-                          }}
-                        >
-                          <option value="pending">Pending</option>
-                          <option value="completed">Completed</option>
-                          <option value="rejected">Rejected</option>
-                        </select>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </main>
-      </div>
-    );
-  }
 };
 
 const styles = {
